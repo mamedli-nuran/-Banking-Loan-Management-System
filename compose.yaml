@@ -1,0 +1,62 @@
+services:
+  customer-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: customer
+      POSTGRES_USER: customer_app
+      POSTGRES_PASSWORD: ${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - customer-data:/var/lib/postgresql/data
+
+  loan-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: loan
+      POSTGRES_USER: loan_app
+      POSTGRES_PASSWORD: ${LOAN_DB_PASSWORD:?Set LOAN_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - loan-data:/var/lib/postgresql/data
+
+  repayment-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: repayment
+      POSTGRES_USER: repayment_app
+      POSTGRES_PASSWORD: ${REPAYMENT_DB_PASSWORD:?Set REPAYMENT_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - repayment-data:/var/lib/postgresql/data
+
+  reporting-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: reporting
+      POSTGRES_USER: reporting_app
+      POSTGRES_PASSWORD: ${REPORTING_DB_PASSWORD:?Set REPORTING_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - reporting-data:/var/lib/postgresql/data
+
+  notification-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification_app
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - notification-data:/var/lib/postgresql/data
+
+volumes:
+  customer-data:
+  loan-data:
+  repayment-data:
+  reporting-data:
+  notification-data:
