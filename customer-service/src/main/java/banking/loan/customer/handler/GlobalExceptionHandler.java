@@ -1,6 +1,7 @@
 package banking.loan.customer.handler;
 
 import banking.loan.customer.dto.error.ErrorResponse;
+import banking.loan.customer.exception.CustomerEmailAlreadyExistsException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +45,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .build();
 
         return handleExceptionInternal(exception, response, headers, status, request);
+    }
+
+    @ExceptionHandler(CustomerEmailAlreadyExistsException.class)
+    public ResponseEntity<ErrorResponse> handleCustomerEmailAlreadyExists(
+            CustomerEmailAlreadyExistsException exception, HttpServletRequest request) {
+        HttpStatus status = HttpStatus.CONFLICT;
+        String message = exception.getMessage();
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(message)
+                .path(request.getRequestURI())
+                .errors(Map.of("email", message))
+                .build();
+
+        return ResponseEntity.status(status).body(response);
     }
 
     @ExceptionHandler(Exception.class)
