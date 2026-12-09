@@ -32,4 +32,4 @@ docker compose exec loan-db pg_isready -U loan_app -d loan
 java -jar loan-service/target/loan-service-0.0.1-SNAPSHOT.jar '--spring.config.import=file:./.env[.properties]'
 ```
 
-The Spring Boot argument imports the root `.env` file for local runs. Use the same argument with any service JAR. In IntelliJ IDEA, set the working directory to the project root and add `--spring.config.import=file:./.env[.properties]` to **Program arguments**. To connect to an external PostgreSQL instance, set the connection variables for that service. For the loan service, use `LOAN_DB_URL`, `LOAN_DB_USER`, and `LOAN_DB_PASSWORD`.
+The customer service automatically loads the root `.env` when launched from the project root or the `customer-service` directory. For the other services, use the Spring Boot argument shown above. In IntelliJ IDEA, set the working directory to the project root and add `--spring.config.import=file:./.env[.properties]` to **Program arguments** for those services. To connect to an external PostgreSQL instance, set the connection variables for that service. For the loan service, use `LOAN_DB_URL`, `LOAN_DB_USER`, and `LOAN_DB_PASSWORD`.

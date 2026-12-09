@@ -1,0 +1,4 @@
+databaseChangeLog:
+  - include:
+      file: changeset/2026-09-12-init-customers-table.yaml
+      relativeToChangelogFile: true

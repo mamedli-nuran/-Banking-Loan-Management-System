@@ -1,0 +1,21 @@
+spring:
+  config:
+    import:
+      - "optional:file:../.env[.properties]"
+      - "optional:file:./.env[.properties]"
+  application:
+    name: customer-service
+  datasource:
+    url: "${CUSTOMER_DB_URL:jdbc:postgresql://localhost:5432/customer}"
+    username: "${CUSTOMER_DB_USER:customer_app}"
+    password: "${CUSTOMER_DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+server:
+  port: "${SERVER_PORT:8081}"

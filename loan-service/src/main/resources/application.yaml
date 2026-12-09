@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: loan-service
+  datasource:
+    url: "${LOAN_DB_URL:jdbc:postgresql://localhost:5433/loan}"
+    username: "${LOAN_DB_USER:loan_app}"
+    password: "${LOAN_DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: "${SERVER_PORT:8082}"

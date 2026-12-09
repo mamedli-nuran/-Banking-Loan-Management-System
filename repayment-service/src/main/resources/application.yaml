@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: repayment-service
+  datasource:
+    url: "${REPAYMENT_DB_URL:jdbc:postgresql://localhost:5434/repayment}"
+    username: "${REPAYMENT_DB_USER:repayment_app}"
+    password: "${REPAYMENT_DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: "${SERVER_PORT:8083}"
