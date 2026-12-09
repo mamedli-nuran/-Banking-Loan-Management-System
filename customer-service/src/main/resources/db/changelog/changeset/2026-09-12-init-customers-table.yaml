@@ -8,7 +8,7 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: numeric
+                  type: uuid
                   constraints:
                     primaryKey: true
                     primaryKeyName: pk_customers
