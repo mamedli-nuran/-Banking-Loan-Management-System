@@ -1,0 +1,80 @@
+{
+  "realm": "banking",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "loan_officer"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "customers.create",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "customer-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "customer-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "banking-postman",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://oauth.pstmn.io/v1/browser-callback",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "optionalClientScopes": [
+        "customers.create"
+      ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "clientScope": "customers.create",
+      "roles": [
+        "loan_officer"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "officer",
+      "enabled": true,
+      "firstName": "Local",
+      "lastName": "Officer",
+      "email": "officer@example.test",
+      "emailVerified": true,
+      "realmRoles": [
+        "loan_officer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${BANKING_OFFICER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

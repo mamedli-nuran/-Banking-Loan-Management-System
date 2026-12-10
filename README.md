@@ -33,3 +33,23 @@ java -jar loan-service/target/loan-service-0.0.1-SNAPSHOT.jar '--spring.config.i
 ```
 
 The customer service automatically loads the root `.env` when launched from the project root or the `customer-service` directory. For the other services, use the Spring Boot argument shown above. In IntelliJ IDEA, set the working directory to the project root and add `--spring.config.import=file:./.env[.properties]` to **Program arguments** for those services. To connect to an external PostgreSQL instance, set the connection variables for that service. For the loan service, use `LOAN_DB_URL`, `LOAN_DB_USER`, and `LOAN_DB_PASSWORD`.
+## Local Keycloak and Postman
+
+Set distinct local passwords for `KEYCLOAK_ADMIN_PASSWORD` and `BANKING_OFFICER_PASSWORD` in the root `.env`. Run `docker compose up -d --wait keycloak`. The first start imports the `banking` realm and the `officer` test user. Subsequent starts reuse the named volume and skip an existing realm.
+
+In Postman, open **Authorization → OAuth 2.0 → Configure New Token**.
+
+| Setting | Value |
+| --- | --- |
+| Grant type | Authorization Code (With PKCE) |
+| Authorize using browser | Enabled |
+| Callback URL | `https://oauth.pstmn.io/v1/browser-callback` |
+| Auth URL | `http://localhost:8180/realms/banking/protocol/openid-connect/auth` |
+| Access Token URL | `http://localhost:8180/realms/banking/protocol/openid-connect/token` |
+| Client ID | `banking-postman` |
+| Client secret | Leave empty |
+| Client authentication | Send client credentials in body |
+| Code challenge method | SHA-256 (S256) |
+| Scope | `openid customers.create` |
+
+Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The access token includes the `customers.create` scope for users with the `loan_officer` role and the `customer-service` audience when that scope is granted. For realm administration, open `http://localhost:8180/admin/` and sign in as `admin` with `KEYCLOAK_ADMIN_PASSWORD`.
