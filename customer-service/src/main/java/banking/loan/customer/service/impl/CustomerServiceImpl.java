@@ -2,17 +2,23 @@ package banking.loan.customer.service.impl;
 
 import banking.loan.customer.dto.request.CustomerRequest;
 import banking.loan.customer.dto.response.CustomerResponse;
+import banking.loan.customer.exception.CustomerNotFoundException;
 import banking.loan.customer.mapper.CustomerMapper;
 import banking.loan.customer.model.Customer;
+import banking.loan.customer.repository.CustomerRepository;
 import banking.loan.customer.repository.CustomerWriter;
 import banking.loan.customer.service.CustomerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class CustomerServiceImpl implements CustomerService {
     private final CustomerWriter customerWriter;
+    private final CustomerRepository customerRepository;
     private final CustomerMapper customerMapper;
 
     @Override
@@ -20,5 +26,13 @@ public class CustomerServiceImpl implements CustomerService {
         Customer customer = customerMapper.toEntity(request);
         Customer savedCustomer = customerWriter.save(customer);
         return customerMapper.toResponse(savedCustomer);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerResponse getCustomer(UUID id) {
+        Customer customer = customerRepository.findById(id)
+                .orElseThrow(CustomerNotFoundException::new);
+        return customerMapper.toResponse(customer);
     }
 }

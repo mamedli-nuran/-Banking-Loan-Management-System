@@ -3,3 +3,10 @@ spring:
     url: "jdbc:h2:mem:customer;MODE=PostgreSQL"
     username: sa
     password: ""
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://issuer.example.test/realms/banking
+          audiences:
+            - customer-service

@@ -20,7 +20,7 @@ spring:
 
   security:
     oauth2:
-      resource server:
+      resourceserver:
         jwt:
           issuer-uri: ${CUSTOMER_JWT_ISSUER_URI}
           audiences:

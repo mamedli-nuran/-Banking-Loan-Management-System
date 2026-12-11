@@ -1,5 +1,6 @@
 package banking.loan.customer.handler;
 
+import banking.loan.customer.config.SecurityConfig;
 import banking.loan.customer.controller.CustomerController;
 import banking.loan.customer.mapper.CustomerMapperImpl;
 import banking.loan.customer.model.Customer;
@@ -15,6 +16,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,14 +28,17 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CustomerController.class)
-@Import({CustomerServiceImpl.class, CustomerMapperImpl.class, CustomerWriter.class})
+@Import({SecurityConfig.class, CustomerServiceImpl.class, CustomerMapperImpl.class, CustomerWriter.class})
 class GlobalExceptionHandlerTest {
+
+    private static final SimpleGrantedAuthority CREATE_CUSTOMER = new SimpleGrantedAuthority("SCOPE_customers.create");
 
     private static final String VALID_CUSTOMER_JSON = """
             {
@@ -49,12 +55,16 @@ class GlobalExceptionHandlerTest {
     @MockitoBean
     private CustomerRepository customerRepository;
 
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
     @Test
     void returnsConflictForDuplicateCustomerEmail() throws Exception {
         when(customerRepository.save(any(Customer.class)))
                 .thenThrow(integrityViolation("23505", "uq_customers_email"));
 
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_CUSTOMER_JSON))
                 .andExpect(status().isConflict())
@@ -71,6 +81,7 @@ class GlobalExceptionHandlerTest {
         when(customerRepository.save(any(Customer.class))).thenThrow(integrityViolation(sqlState, constraint));
 
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_CUSTOMER_JSON))
                 .andExpect(status().isInternalServerError())
@@ -84,6 +95,7 @@ class GlobalExceptionHandlerTest {
                 .thenThrow(new IllegalStateException(internalMessage));
 
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_CUSTOMER_JSON))
                 .andExpect(status().isInternalServerError())
@@ -100,6 +112,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void returnsBadRequestWithMessagesByField() throws Exception {
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email": "not-an-email"}
@@ -122,6 +135,7 @@ class GlobalExceptionHandlerTest {
         when(customerRepository.save(any(Customer.class))).thenAnswer(call -> call.getArgument(0));
 
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(customerAtLengthLimits(0)))
                 .andExpect(status().isCreated())
@@ -131,6 +145,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void rejectsOversizedFieldsBeforeSavingCustomer() throws Exception {
         mockMvc.perform(post("/api/v1/customers")
+                        .with(jwt().authorities(CREATE_CUSTOMER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(customerAtLengthLimits(1)))
                 .andExpect(status().isBadRequest())

@@ -50,6 +50,10 @@ In Postman, open **Authorization → OAuth 2.0 → Configure New Token**.
 | Client secret | Leave empty |
 | Client authentication | Send client credentials in body |
 | Code challenge method | SHA-256 (S256) |
-| Scope | `openid customers.create` |
+| Scope | `openid customers.create customers.read` |
 
-Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The access token includes the `customers.create` scope for users with the `loan_officer` role and the `customer-service` audience when that scope is granted. For realm administration, open `http://localhost:8180/admin/` and sign in as `admin` with `KEYCLOAK_ADMIN_PASSWORD`.
+Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The local realm grants the requested `customers.create` and `customers.read` scopes to users with the `loan_officer` role. Either scope adds the `customer-service` audience. Set `CUSTOMER_JWT_ISSUER_URI=http://localhost:8180/realms/banking` and `CUSTOMER_JWT_AUDIENCE=customer-service` in the root `.env`.
+
+If the `banking` realm was created before `customers.read` was added, sign in at `http://localhost:8180/admin/` with the local admin account. In the `banking` realm, create the OpenID Connect client scope `customers.read`, enable **Include in token scope**, and assign the `loan_officer` realm role on its **Scope** tab. Add an **Audience** mapper with **Included Custom Audience** set to `customer-service` and **Add to access token** enabled. Assign the client scope to `banking-postman` as **Optional**, then request a new token.
+
+Send `GET http://localhost:8081/api/v1/customers/{id}` with the access token and a customer UUID. The endpoint returns the customer profile as JSON, `400` for an invalid UUID, or `404` if the customer does not exist. The existing creation endpoint is `POST http://localhost:8081/api/v1/customers`.
