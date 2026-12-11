@@ -17,5 +17,13 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+  security:
+    oauth2:
+      resource server:
+        jwt:
+          issuer-uri: ${CUSTOMER_JWT_ISSUER_URI}
+          audiences:
+            - ${CUSTOMER_JWT_AUDIENCE}
 server:
   port: "${SERVER_PORT:8081}"
