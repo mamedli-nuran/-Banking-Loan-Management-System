@@ -22,6 +22,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.sql.SQLException;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -30,6 +32,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,7 +63,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsConflictForDuplicateCustomerEmail() throws Exception {
-        when(customerRepository.save(any(Customer.class)))
+        when(customerRepository.saveAndFlush(any(Customer.class)))
                 .thenThrow(integrityViolation("23505", "uq_customers_email"));
 
         mockMvc.perform(post("/api/v1/customers")
@@ -74,11 +77,27 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors.email").value("A customer with this email already exists."));
     }
 
+    @Test
+    void returnsConflictWhenUpdatingToAnEmailAlreadyInUse() throws Exception {
+        UUID id = UUID.randomUUID();
+        Customer customer = Customer.builder().id(id).email("old@example.test").build();
+        when(customerRepository.findById(id)).thenReturn(Optional.of(customer));
+        when(customerRepository.saveAndFlush(customer))
+                .thenThrow(integrityViolation("23505", "uq_customers_email"));
+
+        mockMvc.perform(put("/api/v1/customers/{id}", id)
+                        .with(jwt().jwt(token -> token.claim("scope", "customers.update")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_CUSTOMER_JSON))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errors.email").value("A customer with this email already exists."));
+    }
+
     @ParameterizedTest
     @CsvSource({"23505, pk_customers", "23514, uq_customers_email"})
     void keepsOtherIntegrityViolationsAsInternalServerError(String sqlState, String constraint)
             throws Exception {
-        when(customerRepository.save(any(Customer.class))).thenThrow(integrityViolation(sqlState, constraint));
+        when(customerRepository.saveAndFlush(any(Customer.class))).thenThrow(integrityViolation(sqlState, constraint));
 
         mockMvc.perform(post("/api/v1/customers")
                         .with(jwt().authorities(CREATE_CUSTOMER))
@@ -91,7 +110,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void returnsGenericErrorWhenServiceThrowsUnexpectedException() throws Exception {
         String internalMessage = "Internal persistence diagnostics";
-        when(customerRepository.save(any(Customer.class)))
+        when(customerRepository.saveAndFlush(any(Customer.class)))
                 .thenThrow(new IllegalStateException(internalMessage));
 
         mockMvc.perform(post("/api/v1/customers")
@@ -132,7 +151,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void acceptsCustomerFieldsAtTheirMaximumLengths() throws Exception {
-        when(customerRepository.save(any(Customer.class))).thenAnswer(call -> call.getArgument(0));
+        when(customerRepository.saveAndFlush(any(Customer.class))).thenAnswer(call -> call.getArgument(0));
 
         mockMvc.perform(post("/api/v1/customers")
                         .with(jwt().authorities(CREATE_CUSTOMER))

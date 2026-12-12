@@ -17,7 +17,7 @@ public class CustomerWriter {
 
     public Customer save(Customer customer) {
         try {
-            return customerRepository.save(customer);
+            return customerRepository.saveAndFlush(customer);
         } catch (DataIntegrityViolationException exception) {
             if (isDuplicateEmail(exception)) {
                 throw new CustomerEmailAlreadyExistsException(exception);

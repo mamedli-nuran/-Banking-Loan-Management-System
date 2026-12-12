@@ -31,4 +31,12 @@ public class CustomerController {
                 .status(HttpStatus.OK)
                 .body(customerService.getCustomer(id));
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<CustomerResponse> updateCustomer(
+            @PathVariable UUID id, @RequestBody @Valid CustomerRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(customerService.updateCustomer(id, request));
+    }
 }

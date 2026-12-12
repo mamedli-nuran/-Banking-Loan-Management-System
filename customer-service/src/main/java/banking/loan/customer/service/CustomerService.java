@@ -9,4 +9,6 @@ public interface CustomerService {
     CustomerResponse addCustomer(CustomerRequest request);
 
     CustomerResponse getCustomer(UUID id);
+
+    CustomerResponse updateCustomer(UUID id, CustomerRequest request);
 }

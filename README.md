@@ -50,10 +50,12 @@ In Postman, open **Authorization → OAuth 2.0 → Configure New Token**.
 | Client secret | Leave empty |
 | Client authentication | Send client credentials in body |
 | Code challenge method | SHA-256 (S256) |
-| Scope | `openid customers.create customers.read` |
+| Scope | `openid customers.create customers.read customers.update` |
 
-Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The local realm grants the requested `customers.create` and `customers.read` scopes to users with the `loan_officer` role. Either scope adds the `customer-service` audience. Set `CUSTOMER_JWT_ISSUER_URI=http://localhost:8180/realms/banking` and `CUSTOMER_JWT_AUDIENCE=customer-service` in the root `.env`.
+Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The local realm grants the requested customer scopes to users with the `loan_officer` role. Each of these scopes adds the `customer-service` audience. Set `CUSTOMER_JWT_ISSUER_URI=http://localhost:8180/realms/banking` and `CUSTOMER_JWT_AUDIENCE=customer-service` in the root `.env`.
 
-If the `banking` realm was created before `customers.read` was added, sign in at `http://localhost:8180/admin/` with the local admin account. In the `banking` realm, create the OpenID Connect client scope `customers.read`, enable **Include in token scope**, and assign the `loan_officer` realm role on its **Scope** tab. Add an **Audience** mapper with **Included Custom Audience** set to `customer-service` and **Add to access token** enabled. Assign the client scope to `banking-postman` as **Optional**, then request a new token.
+For an existing `banking` realm, sign in at `http://localhost:8180/admin/` with the local admin account. For each missing scope (`customers.read` or `customers.update`), create an OpenID Connect client scope, enable **Include in token scope**, and assign the `loan_officer` realm role on its **Scope** tab. Add an **Audience** mapper with **Included Custom Audience** set to `customer-service` and **Add to access token** enabled. Assign the client scope to `banking-postman` as **Optional**, then request a new token.
 
 Send `GET http://localhost:8081/api/v1/customers/{id}` with the access token and a customer UUID. The endpoint returns the customer profile as JSON, `400` for an invalid UUID, or `404` if the customer does not exist. The existing creation endpoint is `POST http://localhost:8081/api/v1/customers`.
+
+Send `PUT http://localhost:8081/api/v1/customers/{id}` with `customers.update` and a JSON body containing `firstName`, `lastName`, `email`, and `phone`. All four fields are required. The service returns the updated profile with `200 OK`, preserves its ID and creation timestamp, and returns `409 Conflict` with `errors.email` if the email belongs to another customer.

@@ -31,8 +31,19 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional(readOnly = true)
     public CustomerResponse getCustomer(UUID id) {
-        Customer customer = customerRepository.findById(id)
-                .orElseThrow(CustomerNotFoundException::new);
-        return customerMapper.toResponse(customer);
+        return customerMapper.toResponse(requireCustomer(id));
+    }
+
+    @Override
+    @Transactional
+    public CustomerResponse updateCustomer(UUID id, CustomerRequest request) {
+        Customer customer = requireCustomer(id);
+        customerMapper.updateEntity(request, customer);
+        Customer savedCustomer = customerWriter.save(customer);
+        return customerMapper.toResponse(savedCustomer);
+    }
+
+    private Customer requireCustomer(UUID id) {
+        return customerRepository.findById(id).orElseThrow(CustomerNotFoundException::new);
     }
 }

@@ -46,6 +46,25 @@
           }
         }
       ]
+    },
+    {
+      "name": "customers.update",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "customer-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "customer-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -65,7 +84,8 @@
       },
       "optionalClientScopes": [
         "customers.create",
-        "customers.read"
+        "customers.read",
+        "customers.update"
       ]
     }
   ],
@@ -78,6 +98,12 @@
     },
     {
       "clientScope": "customers.read",
+      "roles": [
+        "loan_officer"
+      ]
+    },
+    {
+      "clientScope": "customers.update",
       "roles": [
         "loan_officer"
       ]
