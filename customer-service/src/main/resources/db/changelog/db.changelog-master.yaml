@@ -1,4 +1,25 @@
 databaseChangeLog:
-  - include:
-      file: changeset/2026-09-12-init-customers-table.yaml
-      relativeToChangelogFile: true
+  - changeSet:
+      id: "1"
+      author: Mamedli Nuran
+      # Keep the original changeset identity and accept its YAML checksum.
+      logicalFilePath: db/changelog/changeset/2026-09-12-init-customers-table.yaml
+      validCheckSum: "9:6bc8ac67fe0bd9d00f125c93935604ca"
+      changes:
+        - sqlFile:
+            path: changeset/2026-09-12-init-customers-table.sql
+            relativeToChangelogFile: true
+      rollback:
+        - dropTable:
+            tableName: customers
+  - changeSet:
+      id: seed-100-customers
+      author: codex
+      logicalFilePath: db/changelog/changeset/2026-12-12-seed-customers.sql
+      changes:
+        - sqlFile:
+            path: changeset/2026-12-12-seed-customers.sql
+            relativeToChangelogFile: true
+      rollback:
+        - sql:
+            sql: DELETE FROM customers WHERE id BETWEEN '8b932120-b1c0-4a6d-9200-000000000001' AND '8b932120-b1c0-4a6d-9200-000000000100';
