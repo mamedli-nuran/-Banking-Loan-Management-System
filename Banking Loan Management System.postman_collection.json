@@ -1,0 +1,354 @@
+{
+  "info": {
+    "name": "Banking Loan Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "## Local setup\n\nStart Keycloak and Customer Service. Open this collection's Authorization tab and select Get New Access Token. Sign in as officer using the local BANKING_OFFICER_PASSWORD, then select Use Token. All requests inherit the collection's OAuth 2.0 settings.\n\n## Customer workflow\n\nRun Create Customer first to populate customerId and customerEmail. Get Customer and Update Customer use those values. Each run creates a customer in the configured database. List Customers can run independently.\n\nEdit customerServiceUrl and issuerUrl in Variables if your local ports differ. Request a new token after changing scopes or restarting Keycloak."
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "tokenName",
+        "value": "Banking Officer",
+        "type": "string"
+      },
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "useBrowser",
+        "value": true,
+        "type": "boolean"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/browser-callback",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{issuerUrl}}/protocol/openid-connect/auth",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{issuerUrl}}/protocol/openid-connect/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "banking-postman",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid customers.create customers.read customers.update",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "tokenType",
+        "value": "Bearer",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "customerServiceUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "issuerUrl",
+      "value": "http://localhost:8180/realms/banking",
+      "type": "string"
+    },
+    {
+      "key": "customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "size",
+      "value": "20",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Customer Service",
+      "item": [
+        {
+          "name": "Create Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{customerServiceUrl}}/api/v1/customers",
+              "host": [
+                "{{customerServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Morgan\",\n  \"email\": \"alex.{{$guid}}@example.test\",\n  \"phone\": \"+12025550170\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates a test customer with a unique email. Saves the returned ID and email for Get Customer and Update Customer."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"customerId\", \"\");",
+                  "pm.collectionVariables.set(\"customerEmail\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const customer = pm.response.json();",
+                  "    pm.test(\"Returns a customer ID and email\", function () {",
+                  "        pm.expect(customer.id).to.be.a(\"string\").and.not.empty;",
+                  "        pm.expect(customer.email).to.be.a(\"string\").and.not.empty;",
+                  "        pm.collectionVariables.set(\"customerId\", customer.id);",
+                  "        pm.collectionVariables.set(\"customerEmail\", customer.email);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{customerServiceUrl}}/api/v1/customers/{{customerId}}",
+              "host": [
+                "{{customerServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Retrieves the customer saved by Create Customer. To look up another customer, replace the ID in this request URL and adjust the ID check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const customer = pm.response.json();",
+                  "    pm.test(\"Returns the requested customer\", function () {",
+                  "        pm.expect(customer.id).to.eql(pm.variables.get(\"customerId\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Customer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{customerServiceUrl}}/api/v1/customers/{{customerId}}",
+              "host": [
+                "{{customerServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Morgan\",\n  \"email\": \"{{customerEmail}}\",\n  \"phone\": \"+12025550171\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Replaces all four editable fields of the customer saved by Create Customer. The example changes the phone number."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const customer = pm.response.json();",
+                  "    pm.test(\"Returns the requested customer\", function () {",
+                  "        pm.expect(customer.id).to.eql(pm.variables.get(\"customerId\"));",
+                  "    });",
+                  "    pm.test(\"Returns the submitted profile\", function () {",
+                  "        const submitted = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "        pm.expect(customer).to.include(submitted);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Customers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{customerServiceUrl}}/api/v1/customers?page={{page}}&size={{size}}",
+              "host": [
+                "{{customerServiceUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Zero-based page number."
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Customers per page, from 1 to 20."
+                }
+              ]
+            },
+            "description": "Returns customers ordered by creation time and ID, newest first. Change page and size in Params or collection variables. The first page is 0."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const { data, meta } = pm.response.json();",
+                  "    pm.test(\"Returns the requested page and pagination metadata\", function () {",
+                  "        const query = pm.request.url.query;",
+                  "        const page = Number(pm.variables.replaceIn(query.get(\"page\") || \"0\"));",
+                  "        const size = Number(pm.variables.replaceIn(query.get(\"size\") || \"20\"));",
+                  "        pm.expect(data).to.be.an(\"array\");",
+                  "        pm.expect(data.length).to.be.at.most(size);",
+                  "        pm.expect(meta.page).to.eql(page);",
+                  "        pm.expect(meta.size).to.eql(size);",
+                  "        pm.expect(meta.totalElements).to.be.a(\"number\").and.at.least(0);",
+                  "        pm.expect(meta.totalPages).to.eql(Math.ceil(meta.totalElements / size));",
+                  "        pm.expect(meta.hasNext).to.eql(page + 1 < meta.totalPages);",
+                  "        pm.expect(meta.hasPrevious).to.eql(page > 0);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
