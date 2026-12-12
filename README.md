@@ -35,7 +35,9 @@ java -jar loan-service/target/loan-service-0.0.1-SNAPSHOT.jar '--spring.config.i
 The customer service automatically loads the root `.env` when launched from the project root or the `customer-service` directory. For the other services, use the Spring Boot argument shown above. In IntelliJ IDEA, set the working directory to the project root and add `--spring.config.import=file:./.env[.properties]` to **Program arguments** for those services. To connect to an external PostgreSQL instance, set the connection variables for that service. For the loan service, use `LOAN_DB_URL`, `LOAN_DB_USER`, and `LOAN_DB_PASSWORD`.
 ## Local Keycloak and Postman
 
-Set distinct local passwords for `KEYCLOAK_ADMIN_PASSWORD` and `BANKING_OFFICER_PASSWORD` in the root `.env`. Run `docker compose up -d --wait keycloak`. The first start imports the `banking` realm and the `officer` test user. Subsequent starts reuse the named volume and skip an existing realm.
+Set distinct local passwords for `KEYCLOAK_ADMIN_PASSWORD` and `BANKING_OFFICER_PASSWORD` in the root `.env`. Run `docker compose up -d --wait keycloak` to create or update the container.
+
+Every start replaces the local `banking` realm with `keycloak/banking-realm.json`, including the `officer` test user. Changes and users added only in the Admin Console will be lost on restart. If the import fails, the server stays stopped.
 
 In Postman, open **Authorization → OAuth 2.0 → Configure New Token**.
 
@@ -54,7 +56,7 @@ In Postman, open **Authorization → OAuth 2.0 → Configure New Token**.
 
 Click **Get New Access Token**, sign in as `officer` with `BANKING_OFFICER_PASSWORD`, then click **Use Token**. The local realm grants the requested customer scopes to users with the `loan_officer` role. Each of these scopes adds the `customer-service` audience. Set `CUSTOMER_JWT_ISSUER_URI=http://localhost:8180/realms/banking` and `CUSTOMER_JWT_AUDIENCE=customer-service` in the root `.env`.
 
-For an existing `banking` realm, sign in at `http://localhost:8180/admin/` with the local admin account. For each missing scope (`customers.read` or `customers.update`), create an OpenID Connect client scope, enable **Include in token scope**, and assign the `loan_officer` realm role on its **Scope** tab. Add an **Audience** mapper with **Included Custom Audience** set to `customer-service` and **Add to access token** enabled. Assign the client scope to `banking-postman` as **Optional**, then request a new token.
+After editing `keycloak/banking-realm.json`, run `docker compose restart keycloak`. Wait for Keycloak to become healthy and request a new token in Postman. After changes to `.env` or `compose.yaml`, run `docker compose up -d --wait keycloak` so Compose applies the updated configuration.
 
 Send `GET http://localhost:8081/api/v1/customers/{id}` with the access token and a customer UUID. The endpoint returns the customer profile as JSON, `400` for an invalid UUID, or `404` if the customer does not exist. The existing creation endpoint is `POST http://localhost:8081/api/v1/customers`.
 

@@ -57,7 +57,11 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start-dev", "--import-realm"]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        /opt/keycloak/bin/kc.sh import --file /opt/keycloak/data/import/banking-realm.json --override true
+        exec /opt/keycloak/bin/kc.sh start-dev
     ports:
       - "127.0.0.1:8180:8080"
     environment:
