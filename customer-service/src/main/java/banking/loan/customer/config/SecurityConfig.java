@@ -22,7 +22,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/customers")
                         .hasAuthority("SCOPE_customers.create")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/customers/{id}", "/api/v1/customers")
                         .hasAuthority("SCOPE_customers.read")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/customers/{id}")
                         .hasAuthority("SCOPE_customers.update")

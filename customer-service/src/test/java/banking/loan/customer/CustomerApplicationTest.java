@@ -3,6 +3,8 @@ package banking.loan.customer;
 import banking.loan.customer.model.Customer;
 import banking.loan.customer.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,7 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class CustomerApplicationTest {
 
-    private static final String PROFILE_PATH = "/api/v1/customers/{id}";
+    private static final String CUSTOMERS_PATH = "/api/v1/customers";
+    private static final String PROFILE_PATH = CUSTOMERS_PATH + "/{id}";
     private static final String UPDATED_PROFILE_JSON = """
             {
               "firstName": "Updated",
@@ -43,6 +46,52 @@ class CustomerApplicationTest {
 
     @Autowired
     private CustomerRepository customerRepository;
+
+    @ParameterizedTest
+    @CsvSource({
+            "page, -1, Page must be greater than or equal to 0.",
+            "size, 0, Page size must be at least 1.",
+            "size, 21, Page size must not exceed 20.",
+            "page, abc, Must be a valid integer.",
+            "size, abc, Must be a valid integer.",
+            "page, 107374183, Page number is too large for the requested page size."
+    })
+    void returnsValidationErrorForInvalidPagination(String parameter, String value, String message) throws Exception {
+        mockMvc.perform(listRequest().param(parameter, value))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").isString())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request validation failed."))
+                .andExpect(jsonPath("$.path").value(CUSTOMERS_PATH))
+                .andExpect(jsonPath("$.errors." + parameter).value(message));
+    }
+
+    @Test
+    void reportsBothPaginationViolations() throws Exception {
+        mockMvc.perform(listRequest().param("page", "-1").param("size", "50"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.page").value("Page must be greater than or equal to 0."))
+                .andExpect(jsonPath("$.errors.size").value("Page size must not exceed 20."));
+    }
+
+    @Test
+    void returnsFirstPageWithDefaultSize() throws Exception {
+        mockMvc.perform(listRequest())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isArray())
+                .andExpect(jsonPath("$.meta.page").value(0))
+                .andExpect(jsonPath("$.meta.size").value(20));
+    }
+
+    @Test
+    void acceptsMaximumJpaOffsetAndReturnsEmptyPage() throws Exception {
+        mockMvc.perform(listRequest().param("page", "2147483647").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty())
+                .andExpect(jsonPath("$.meta.size").value(1))
+                .andExpect(jsonPath("$.meta.hasNext").value(false));
+    }
 
     @Test
     void returnsStoredCustomerProfileWithoutCaching() throws Exception {
@@ -144,6 +193,10 @@ class CustomerApplicationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(UPDATED_PROFILE_JSON))
                 .andExpect(status().isForbidden());
+    }
+
+    private static MockHttpServletRequestBuilder listRequest() {
+        return get(CUSTOMERS_PATH).with(jwt().jwt(token -> token.claim("scope", "customers.read")));
     }
 
     private static MockHttpServletRequestBuilder profileRequest(Object id) {
